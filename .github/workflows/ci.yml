@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Validate Maven wrapper
+        run: |
+          test -f mvnw
+          test -f .mvn/wrapper/maven-wrapper.properties
+          chmod +x mvnw
+          ./mvnw --batch-mode --version
+
+      - name: Build, test, quality gates, and package
+        run: ./mvnw --batch-mode --update-snapshots clean verify
+
+      - name: Verify executable JAR artifact
+        run: |
+          shopt -s nullglob
+          jars=(target/*.jar)
+          test "${#jars[@]}" -gt 0
+          for jar in "${jars[@]}"; do
+            case "$jar" in
+              *-sources.jar|*-javadoc.jar|*.original) continue ;;
+              *) test -s "$jar"; exit 0 ;;
+            esac
+          done
+          echo "No packaged application JAR found under target/*.jar" >&2
+          exit 1
+
+      - name: Upload Spring Boot JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: land-route-service-jar
+          path: target/*.jar
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build Docker image
+        run: docker build -t land-route-service .
