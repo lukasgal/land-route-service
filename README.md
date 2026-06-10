@@ -1,14 +1,6 @@
 # Land Route Service
 
-Production-style Spring Boot service that calculates the shortest land route between two countries using CCA3 country codes and border data from `countries.json`.
-
-## Architecture
-
-The application uses a clean layered structure:
-
-`Controller -> Service -> Repository -> CountryDataLoader`
-
-The repository builds an immutable in-memory graph at startup from the configured country data source. Country borders are treated as reciprocal land crossings, so the graph is built as undirected even if the input data contains an asymmetric border entry. Business routing logic depends only on the repository, so future file or remote data loaders can be added without changing the BFS algorithm.
+Spring Boot service that calculates the shortest land route between two countries using CCA3 country codes and border data from `countries.json`.
 
 ## Build
 
@@ -33,22 +25,6 @@ The packaged application JAR is generated under:
 ```text
 target/*.jar
 ```
-
-## Quality Gates
-
-`clean verify` runs:
-
-- Unit tests with Maven Surefire
-- Integration tests with Maven Failsafe
-- JaCoCo coverage report
-- Checkstyle
-- SpotBugs
-
-Generated reports are available under `target/`, including:
-
-- `target/site/jacoco/index.html`
-- `target/checkstyle-result.xml`
-- `target/spotbugsXml.xml`
 
 ## Docker Image
 
